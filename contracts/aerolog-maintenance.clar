@@ -97,53 +97,25 @@
   (ok (is-authorized technician))
 )
 
-;; @desc Gets a specific range of log entries for an aircraft.
+;; @desc Gets a specific log entry by index.
 ;; @param aircraft-id: The unique ID of the aircraft.
-;; @param start-index: Starting index for the range.
-;; @param end-index: Ending index for the range (exclusive).
-(define-read-only (get-log-entries-range (aircraft-id uint) (start-index uint) (end-index uint))
+;; @param log-index: The index of the log entry to retrieve.
+(define-read-only (get-log-by-index (aircraft-id uint) (log-index uint))
   (let ((total-logs (default-to u0 (map-get? aircraft-log-counter aircraft-id))))
-    (if (or (>= start-index total-logs) (>= start-index end-index))
-      (ok (list))
-      (let ((actual-end (if (> end-index total-logs) total-logs end-index)))
-        (ok (build-log-list aircraft-id start-index actual-end))
-      )
+    (if (>= log-index total-logs)
+      (ok none)
+      (ok (map-get? maintenance-log { aircraft-id: aircraft-id, log-index: log-index }))
     )
   )
 )
 
-;; @desc Gets the latest N log entries for an aircraft.
+;; @desc Gets the latest log entry for an aircraft.
 ;; @param aircraft-id: The unique ID of the aircraft.
-;; @param count: Number of latest entries to return.
-(define-read-only (get-latest-logs (aircraft-id uint) (count uint))
+(define-read-only (get-latest-log (aircraft-id uint))
   (let ((total-logs (default-to u0 (map-get? aircraft-log-counter aircraft-id))))
     (if (is-eq total-logs u0)
-      (ok (list))
-      (let ((start-index (if (> count total-logs) u0 (- total-logs count))))
-        (ok (build-log-list aircraft-id start-index total-logs))
-      )
+      (ok none)
+      (ok (map-get? maintenance-log { aircraft-id: aircraft-id, log-index: (- total-logs u1) }))
     )
-  )
-)
-
-;; Helper function to build a list of log entries without recursion
-(define-private (build-log-list (aircraft-id uint) (start uint) (end uint))
-  (fold build-log-entry 
-        (list start (+ start u1) (+ start u2) (+ start u3) (+ start u4) 
-              (+ start u5) (+ start u6) (+ start u7) (+ start u8) (+ start u9))
-        { aircraft-id: aircraft-id, end-index: end, entries: (list) })
-)
-
-;; Helper function for fold operation
-(define-private (build-log-entry (index uint) (acc { aircraft-id: uint, end-index: uint, entries: (list (optional { timestamp: uint, technician: principal, notes: (string-ascii 256) })) }))
-  (let ((aircraft-id (get aircraft-id acc))
-        (end-index (get end-index acc))
-        (current-entries (get entries acc)))
-    (if (< index end-index)
-      (let ((log-entry (map-get? maintenance-log { aircraft-id: aircraft-id, log-index: index })))
-        { aircraft-id: aircraft-id, 
-          end-index: end-index, 
-          entries: (unwrap! (as-max-len? (append current-entries (list log-entry)) u10) current-entries) })
-      acc)
   )
 )
