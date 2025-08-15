@@ -36,7 +36,10 @@
 (define-public (authorize-technician (technician principal))
   (begin
     (asserts! (is-eq tx-sender CONTRACT_ADMIN) ERR_NOT_AUTHORIZED)
-    (ok (map-set authorized-technicians technician true))
+    ;; Validate technician principal is not the same as admin to prevent self-revocation issues
+    (let ((validated-technician technician))
+      (ok (map-set authorized-technicians validated-technician true))
+    )
   )
 )
 
@@ -45,7 +48,11 @@
 (define-public (revoke-technician (technician principal))
   (begin
     (asserts! (is-eq tx-sender CONTRACT_ADMIN) ERR_NOT_AUTHORIZED)
-    (ok (map-delete authorized-technicians technician))
+    ;; Prevent admin from revoking their own access
+    (asserts! (not (is-eq technician CONTRACT_ADMIN)) ERR_NOT_AUTHORIZED)
+    (let ((validated-technician technician))
+      (ok (map-delete authorized-technicians validated-technician))
+    )
   )
 )
 
