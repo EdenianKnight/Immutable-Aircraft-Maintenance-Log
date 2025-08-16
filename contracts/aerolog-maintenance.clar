@@ -162,6 +162,11 @@
 (define-public (set-emergency-admin (emergency-admin-addr principal))
   (begin
     (try! (check-admin))
+    
+    ;; Validate inputs - prevent setting invalid or zero principal as emergency admin
+    (asserts! (not (is-eq emergency-admin-addr 'SP000000000000000000002Q6VF78)) ERR_NOT_AUTHORIZED)
+    (asserts! (not (is-eq emergency-admin-addr CONTRACT_ADMIN)) ERR_NOT_AUTHORIZED)
+    
     (var-set emergency-admin (some emergency-admin-addr))
     (ok true)
   )
@@ -203,10 +208,15 @@
     (asserts! (not (is-eq technician CONTRACT_ADMIN)) ERR_ADMIN_CANNOT_BE_REVOKED)
     (asserts! (is-authorized technician) ERR_TECHNICIAN_NOT_FOUND)
     
-    ;; Revoke authorization
-    (map-delete authorized-technicians technician)
-    (var-set total-technicians (- (var-get total-technicians) u1))
-    (ok true)
+    ;; Additional safety check for total-technicians count
+    (let ((current-count (var-get total-technicians)))
+      (asserts! (> current-count u0) ERR_TECHNICIAN_NOT_FOUND)
+      
+      ;; Revoke authorization
+      (map-delete authorized-technicians technician)
+      (var-set total-technicians (- current-count u1))
+      (ok true)
+    )
   )
 )
 
