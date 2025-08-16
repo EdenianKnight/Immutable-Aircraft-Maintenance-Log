@@ -333,26 +333,16 @@
   })
 )
 
-;; @desc Counts logs created by a specific technician for an aircraft.
-;; @param aircraft-id: The unique ID of the aircraft.
+;; @desc Gets basic information about logs for a technician on an aircraft.
+;; @param aircraft-id: The unique ID of the aircraft.  
 ;; @param technician: The technician principal.
-(define-read-only (count-logs-by-technician (aircraft-id uint) (technician principal))
-  (let ((total-logs (default-to u0 (map-get? aircraft-log-counter aircraft-id))))
-    (ok (count-technician-logs aircraft-id technician u0 total-logs u0))
-  )
-)
-
-;; Helper function to count logs by technician recursively
-(define-private (count-technician-logs (aircraft-id uint) (technician principal) (current-index uint) (max-index uint) (count uint))
-  (if (>= current-index max-index)
-    count
-    (let ((log-entry (map-get? maintenance-log { aircraft-id: aircraft-id, log-index: current-index })))
-      (match log-entry
-        log-data (if (is-eq (get technician log-data) technician)
-                   (count-technician-logs aircraft-id technician (+ current-index u1) max-index (+ count u1))
-                   (count-technician-logs aircraft-id technician (+ current-index u1) max-index count))
-        (count-technician-logs aircraft-id technician (+ current-index u1) max-index count)
-      )
-    )
+(define-read-only (get-technician-aircraft-info (aircraft-id uint) (technician principal))
+  (let ((total-logs (default-to u0 (map-get? aircraft-log-counter aircraft-id)))
+        (tech-info (map-get? authorized-technicians technician)))
+    (ok {
+      total-aircraft-logs: total-logs,
+      technician-authorized: (match tech-info tech-data (get authorized tech-data) false),
+      technician-total-logs: (match tech-info tech-data (get total-logs tech-data) u0)
+    })
   )
 )
