@@ -198,7 +198,8 @@
   (begin
     (try! (check-emergency-admin))
     
-    ;; Validate inputs
+    ;; Validate inputs - check technician parameter is not zero/invalid
+    (asserts! (not (is-eq technician 'SP000000000000000000002Q6VF78)) ERR_NOT_AUTHORIZED)
     (asserts! (not (is-eq technician CONTRACT_ADMIN)) ERR_ADMIN_CANNOT_BE_REVOKED)
     (asserts! (is-authorized technician) ERR_TECHNICIAN_NOT_FOUND)
     
@@ -257,13 +258,19 @@
   (begin
     (try! (check-emergency-admin))
     
-    (match (map-get? maintenance-log { aircraft-id: aircraft-id, log-index: log-index })
-      log-entry (begin
-                  (map-set maintenance-log 
-                    { aircraft-id: aircraft-id, log-index: log-index }
-                    (merge log-entry { verified: true }))
-                  (ok true))
-      ERR_INVALID_LOG_INDEX
+    ;; Validate inputs
+    (asserts! (is-valid-aircraft-id aircraft-id) ERR_INVALID_AIRCRAFT_ID)
+    (let ((total-logs (default-to u0 (map-get? aircraft-log-counter aircraft-id))))
+      (asserts! (< log-index total-logs) ERR_INVALID_LOG_INDEX)
+      
+      (match (map-get? maintenance-log { aircraft-id: aircraft-id, log-index: log-index })
+        log-entry (begin
+                    (map-set maintenance-log 
+                      { aircraft-id: aircraft-id, log-index: log-index }
+                      (merge log-entry { verified: true }))
+                    (ok true))
+        ERR_INVALID_LOG_INDEX
+      )
     )
   )
 )
