@@ -54,7 +54,7 @@
 ;; --- Initialization ---
 (map-set authorized-technicians CONTRACT_ADMIN {
   authorized: true,
-  authorized-at: block-height,
+  authorized-at: stacks-block-height,
   authorized-by: CONTRACT_ADMIN,
   total-logs: u0
 })
@@ -183,7 +183,7 @@
     ;; Authorize technician
     (map-set authorized-technicians technician {
       authorized: true,
-      authorized-at: block-height,
+      authorized-at: stacks-block-height,
       authorized-by: tx-sender,
       total-logs: u0
     })
@@ -223,7 +223,7 @@
     (asserts! (is-valid-notes notes) ERR_INVALID_NOTES)
     
     (let ((next-log-index (default-to u0 (map-get? aircraft-log-counter aircraft-id)))
-          (current-timestamp block-height))
+          (current-timestamp stacks-block-height))
       
       ;; Check limits
       (asserts! (< next-log-index MAX_LOGS_PER_AIRCRAFT) ERR_MAX_LOGS_REACHED)
@@ -233,7 +233,7 @@
         { aircraft-id: aircraft-id, log-index: next-log-index } 
         {
           timestamp: current-timestamp,
-          block-height: block-height,
+          block-height: stacks-block-height,
           technician: tx-sender,
           notes: notes,
           verified: false
